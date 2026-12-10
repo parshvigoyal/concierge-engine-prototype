@@ -30,7 +30,8 @@ const TRY = [
   'SV1042 late check-out at 3pm',
   'Any rooms for 2 people this Saturday for 2 nights?',
   'Where is the meditation hall?',
-  'Can I bring my dog?',
+  'swiming pool tmings?',
+  'Are kids allowed?',
 ];
 
 let engine;
@@ -69,6 +70,7 @@ function renderText(text) {
       let html = escapeHtml(line)
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, '$1<em>$2</em>')
+        .replace(/(^|\s)_(?!\s)(.+?)_(?=\s|$|[.,!?])/g, '$1<em class="note">$2</em>')
         .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
       if (line.startsWith('• ')) return `<span class="li"><i class="b" aria-hidden="true">•</i>${html.slice(2)}</span>`;
       return html;
@@ -251,9 +253,10 @@ function renderTrace(trace) {
     ...(u.confirmation ? [chip(`said ${u.confirmation}`)] : []),
     ...(u.entityOnly ? [chip('answered a question')] : []),
   ].join('');
+  const readAs = u.corrected ? `<p style="margin:0 0 6px">Read as: <em>${escapeHtml(u.corrected)}</em></p>` : '';
   set(
     'understand',
-    `<div class="chips">${goalChips}${extras}${ents.map((e) => chip(e)).join('')}</div>` +
+    `${readAs}<div class="chips">${goalChips}${extras}${ents.map((e) => chip(e)).join('')}</div>` +
       (u.goals.length > 1 ? `<p style="margin:6px 0 0">Split into ${u.goals.length} separate requests.</p>` : ''),
     u.goals.length || u.social.length || u.confirmation || u.entityOnly ? 'lit' : 'skip',
   );
@@ -397,7 +400,7 @@ const DB_TABS = {
     ),
   Knowledge: () => table(['Topic', 'Note'], engine.db.knowledge.map((k) => [k.category, k.content])),
   Topics: () => table(['Topic', 'Menu label', 'Matches words like'], engine.topics.map((t) => [t.topic_key, t.list_title, t.regex_patterns.slice(0, 6).join(', ')])),
-  'Your requests': () =>
+  'Host inbox': () =>
     table(
       ['When', 'Request', 'Booking', 'Details'],
       [
@@ -519,3 +522,8 @@ async function boot() {
 }
 
 boot();
+
+// Offline support: cache the app after the first visit (free, no server needed).
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

@@ -87,3 +87,36 @@ test('every reply passes verification across a long conversation', () => {
     assert.equal(r.trace.verification.passed, true, `failed on "${t}": ${r.trace.verification.issues}`);
   }
 });
+
+test('understands typos', () => {
+  assert.match(chat('wats the wify pasword').answer.text, /peaceful2026/);
+  assert.match(chat('brekfast timing').answer.text, /breakfast 7:30/);
+});
+
+test('understands common Hinglish words', () => {
+  assert.match(chat('medtation kab hai').answer.text, /6:30 AM/);
+  assert.match(chat('khana kahan milega').answer.text, /Dining Hall/);
+});
+
+test('keeps context for follow-up questions', () => {
+  const r = chat('tell me about food', 'and what about dinner?');
+  assert.match(r.answer.text, /dinner/i);
+  assert.equal(r.session.lastTopic, 'food');
+});
+
+test('answers cancellation questions with the policy', () => {
+  assert.match(chat('can i cancel my booking').answer.text, /free cancellation up to 3 days/);
+});
+
+test('respects a requested room type', () => {
+  const r = chat('book the suite tomorrow');
+  assert.deepEqual(r.answer.cards.map((c) => c.title), ['Lake View Suite']);
+});
+
+test('is upfront that handoffs are not sent in the demo', () => {
+  assert.match(chat('I want to talk to someone').answer.text, /no message is actually sent/);
+});
+
+test('does not "correct" words that already match a topic', () => {
+  assert.match(chat('is smoking allowed').answer.text, /smoke-free/);
+});

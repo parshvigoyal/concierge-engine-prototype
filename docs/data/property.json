@@ -27,5 +27,6 @@
     "alcohol_allowed": false,
     "parking": "Free parking near the Main Gate (cars and two-wheelers).",
     "laundry": "Same-day laundry at reception if handed in before 10:00, ₹50 per item."
-  }
+  },
+  "demo_mode": true
 }

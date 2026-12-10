@@ -1,7 +1,7 @@
 // Rule-based understanding layer — replaces the LLM "UnderstandingModel".
 // Splits a guest message into clauses, finds one or more goals per message,
 // and extracts entities. Deterministic, instant, free.
-import { normalize } from './text.js';
+import { normalize, applyPhraseMap } from './text.js';
 import { extractEntities } from './entities.js';
 
 const RX = {
@@ -15,9 +15,10 @@ const RX = {
   human: /\b(talk|speak|chat|connect)\b.*\b(human|person|someone|host|staff|manager|owner|meera|real)\b|\b(call me|human please|agent)\b/,
   safety: /\b(emergency|fire|smoke alarm|injur|bleed|unconscious|faint|chest pain|heart attack|can'?t breathe|ambulance|police|unsafe|attack|snake|accident|stroke)\b/,
   problem: /\b(not working|doesn'?t work|isn'?t working|broken|dirty|noisy|noise|complain|complaint|no hot water|cold water|leak|smell|stinks?|bugs?|insects?|mosquito|ac (is )?not|power cut|no power|no electricity|locked out|lost (my )?key|unhappy|disappointed|rude)\b/,
-  availability: /\b(availab\w*|vacanc\w*|free rooms?|any rooms?|rooms? (free|left|open)|book (a |the )?(room|cottage|suite|dorm|stay)|need (a )?room|room for|can i (book|stay)|want to (book|stay)|reserve|do you have (a |any )?(room|space|cottage|suite))\b/,
+  availability: /\b(availab\w*|vacanc\w*|free rooms?|any rooms?|rooms? (free|left|open)|book (a |the )?(\w+ )?(room|cottage|suite|dorm|bed|stay)|need (a )?room|room for|can i (book|stay)|want to (book|stay)|reserve|do you have (a |any )?(room|space|cottage|suite))\b/,
   earlyCheckin: /\b(early check.?in|check.?in early|checkin early|arrive early|come early|reach early|arriving early|earlier check.?in|check.?in (at|by|around) \d|check in before)\b|\bcheck.?in\b.{0,25}\bearly\b|\bearly\b.{0,20}\bcheck.?in\b/,
   lateCheckout: /\b(late check.?out|check.?out late|checkout late|leave late|leave later|later check.?out|extend (my )?check.?out|check.?out (at|by|around) \d|stay (a bit |little )?(longer|later) (on|till|until)|check out after)\b|\bcheck.?out\b.{0,25}\blate\b|\blate\b.{0,20}\bcheck.?out\b/,
+  cancel: /\b(cancel|cancellation|refund|change (my )?(dates?|booking)|reschedule|postpone)\b/,
   booking: /\b(my booking|booking details|my reservation|my stay|reservation details|balance|how much (do i|i|left to) (owe|pay)|amount due|have i paid|payment status|my room)\b/,
   rooms: /\b(room types?|what rooms|kinds? of rooms|room (price|rate|tariff)s?|tariff|how much (is|for) a (room|night)|price per night)\b/,
 };
@@ -66,10 +67,14 @@ function goal(kind, intent, request, extra = {}) {
  * Understand one guest message.
  * Returns { goals, entities, confirmation, social, isEntityOnly }.
  */
-export function understand(message, { topics, today = new Date() }) {
-  const raw = normalize(message);
-  const entities = extractEntities(message, today);
-  const result = { goals: [], entities, confirmation: null, social: [], isEntityOnly: false };
+export function understand(message, { topics, today = new Date(), correct = null }) {
+  const original = normalize(message);
+  const mapped = applyPhraseMap(original);
+  const raw = correct ? correct(mapped) : mapped;
+  const entities = extractEntities(raw, today);
+  const bookingCode = extractEntities(message, today).bookingCode;
+  if (bookingCode) entities.bookingCode = bookingCode;
+  const result = { goals: [], entities, confirmation: null, social: [], isEntityOnly: false, corrected: raw !== original ? raw : null };
 
   if (!raw) return result;
 
@@ -125,7 +130,12 @@ export function understand(message, { topics, today = new Date() }) {
       continue;
     }
     if (RX.availability.test(clause)) {
-      result.goals.push(goal('information', 'availability', clause, { entities: clauseEntities }));
+      const hint = /\b(family|garden|dorm|suite|lake)\b/.exec(clause)?.[1];
+      result.goals.push(goal('information', 'availability', clause, { entities: { ...clauseEntities, ...(hint ? { roomHint: hint } : {}) } }));
+      continue;
+    }
+    if (RX.cancel.test(clause) && !RX.yes.test(clause)) {
+      result.goals.push(goal('information', 'topic', clause, { topicKey: 'stay', confidence: 0.9 }));
       continue;
     }
     if (RX.booking.test(clause)) {
@@ -163,7 +173,7 @@ export function understand(message, { topics, today = new Date() }) {
     result.goals.push(
       goal('information', topicKey ? 'topic' : 'question', clause, {
         topicKey,
-        broad: topicKey ? words <= 2 : false,
+        broad: false,
         confidence: topicKey ? 0.85 : 0.5,
       }),
     );

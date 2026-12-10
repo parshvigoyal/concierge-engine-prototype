@@ -140,6 +140,7 @@ a { color: var(--pine); }
 .bot .bubble { background: var(--paper); border-bottom-left-radius: 6px; box-shadow: 0 1px 0 rgba(21, 54, 52, 0.06); }
 .me .bubble { background: var(--pine); color: #f2f7f5; border-bottom-right-radius: 6px; }
 .bubble strong { font-weight: 700; }
+.bubble em.note { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .bot .bubble strong { color: var(--pine-deep); }
 .bubble .li { display: block; position: relative; padding-left: 1em; margin-top: 6px; }
 .bubble .li .b { position: absolute; left: 0; font-style: normal; color: var(--marigold); font-weight: 700; }

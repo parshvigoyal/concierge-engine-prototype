@@ -7,7 +7,7 @@ import { KnowledgeIndex, toEvidence } from './retriever.js';
 import { TOOLS, INTENT_TO_TOOL, planArguments, createDatabase, findBooking } from './tools.js';
 import { verifyAnswer } from './verifier.js';
 import { formatDate } from './entities.js';
-import { formatMoney, formatTime, parseClock, normalize } from './text.js';
+import { formatMoney, formatTime, parseClock, normalize, createCorrector, tokenize } from './text.js';
 
 const MAX_HISTORY = 40;
 
@@ -20,6 +20,7 @@ export function createSession() {
     requests: [],
     handoffs: [],
     unanswered: [],
+    lastTopic: null,
   };
 }
 
@@ -32,11 +33,21 @@ export class ConciergeEngine {
     this.db = createDatabase(data, today);
     this.topics = [...data.topics].sort((a, b) => a.sort_order - b.sort_order);
     this.index = new KnowledgeIndex(data.knowledge);
+    const topicRx = this.topics.flatMap((t) => t.regex_patterns.map((p) => {
+      try { return new RegExp(p); } catch { return null; }
+    })).filter(Boolean);
+    // Never "fix" a word that already points at a topic (e.g. "smoking").
+    this.correct = createCorrector(buildVocabulary(data), (w) => topicRx.some((rx) => rx.test(w)));
     const f = this.db.property.facts;
     // Facts rendered the way answers phrase them, so the verifier recognises them.
     this.allowedClaims = Object.values(f)
       .filter((v) => typeof v === 'string' && parseClock(v) != null)
       .map((v) => formatTime(v));
+  }
+
+  /** In demo mode, be upfront that handoffs are stored locally, not sent. */
+  demoNote() {
+    return this.db.property.demo_mode ? '\n_Demo: this is saved in the Host inbox (Sample data); no message is actually sent._' : '';
   }
 
   topic(key) {
@@ -73,7 +84,7 @@ export class ConciergeEngine {
   handle(message, sessionIn = createSession()) {
     const started = performance.now();
     const session = structuredClone(sessionIn);
-    const u = understand(message, { topics: this.topics, today: this.db.today });
+    const u = understand(message, { topics: this.topics, today: this.db.today, correct: this.correct });
     const parts = [];
     const evidence = [];
     const toolCalls = [];
@@ -195,7 +206,7 @@ export class ConciergeEngine {
       answer,
       session,
       trace: {
-        understanding: { goals: u.goals.map(summariseGoal), entities: u.entities, social: u.social, confirmation: u.confirmation, entityOnly: u.isEntityOnly },
+        understanding: { goals: u.goals.map(summariseGoal), entities: u.entities, corrected: u.corrected, social: u.social, confirmation: u.confirmation, entityOnly: u.isEntityOnly },
         taskGraph: session.goals.map(summariseGoal),
         evidence,
         toolCalls,
@@ -231,7 +242,7 @@ export class ConciergeEngine {
       parts: [
         {
           goalId: g.id,
-          text: `🚨 **If this is an emergency, call ${f.emergency_number} right away.**\nThen call reception on **${f.reception_phone}** (open ${f.reception_hours}) — the campus clinic has a doctor on call and staff can reach you within minutes. I've also alerted the host.`,
+          text: `🚨 **If this is an emergency, call ${f.emergency_number} right away.**\nThen call reception on **${f.reception_phone}** (open ${f.reception_hours}) — the campus clinic has a doctor on call and staff can reach you within minutes. ${this.db.property.demo_mode ? '' : "I've also alerted the host."}`,
         },
       ],
       buttons: [{ id: 'FAQ:medical', label: '🏥 Clinic & essentials' }],
@@ -243,7 +254,7 @@ export class ConciergeEngine {
     g.status = 'escalated';
     session.handoffs.push({ at: new Date().toISOString(), request: g.request });
     return {
-      parts: [{ goalId: g.id, text: `Of course. I've let **${p.hostName}** (your host) know you'd like to talk — she'll reply here shortly. For anything urgent, reception is on **${p.facts.reception_phone}**, ${p.facts.reception_hours}.`, checkClaims: false }],
+      parts: [{ goalId: g.id, text: `Of course. I've passed this to **${p.hostName}**, your host, who will reply here. For anything urgent, reception is on **${p.facts.reception_phone}**, ${p.facts.reception_hours}.${this.demoNote()}`, checkClaims: false }],
     };
   }
 
@@ -252,7 +263,7 @@ export class ConciergeEngine {
     g.status = 'escalated';
     session.handoffs.push({ at: new Date().toISOString(), request: g.request, type: 'problem' });
     return {
-      parts: [{ goalId: g.id, text: `I'm really sorry about that 🙏 I've reported it to ${p.hostName} and the reception team so someone can fix it quickly. If it's urgent, please call reception on **${p.facts.reception_phone}** (${p.facts.reception_hours}).`, checkClaims: false }],
+      parts: [{ goalId: g.id, text: `I'm really sorry about that 🙏 I've logged it for ${p.hostName} and the reception team so someone can fix it quickly. If it's urgent, please call reception on **${p.facts.reception_phone}** (${p.facts.reception_hours}).${this.demoNote()}`, checkClaims: false }],
     };
   }
 
@@ -369,7 +380,7 @@ export class ConciergeEngine {
       parts: [
         {
           goalId: g.id,
-          text: `Here's what's free from **${formatDate(date, this.db.today)}** for ${nights} night${nights > 1 ? 's' : ''}${guests ? `, ${guests} guest${guests > 1 ? 's' : ''}` : ''} 🛏️`,
+          text: `${result.data.hintMissed ? `The ${result.data.hintMissed} isn't free for those dates, but here's what is` : "Here's what's free"} from **${formatDate(date, this.db.today)}** for ${nights} night${nights > 1 ? 's' : ''}${guests ? `, ${guests} guest${guests > 1 ? 's' : ''}` : ''} 🛏️`,
           checkClaims: false,
         },
       ],
@@ -403,10 +414,20 @@ export class ConciergeEngine {
     };
   }
 
+  /** "pool", "tell me about food", "khana kahan milega" → whole-topic overview. */
+  #isBroad(request, topic) {
+    const generic = new Set(['tell', 'about', 'info', 'information', 'detail', 'details', 'option', 'facility', 'facilitie', 'there', 'what', 'some', 'show', 'more']);
+    const own = new Set(tokenize(`${topic.topic_key} ${topic.list_title}`));
+    const rest = tokenize(request).filter((t) => !generic.has(t) && this.index.idf.has(t) && !own.has(t));
+    const mentionsTopic = tokenize(request).some((t) => own.has(t));
+    return rest.length === 0 && (mentionsTopic || tokenize(request).length <= 2);
+  }
+
   #information(g, session, ctx) {
     const topic = g.topicKey ? this.topic(g.topicKey) : null;
     let chunks = [];
 
+    if (topic && !g.broad) g.broad = this.#isBroad(g.request, topic);
     if (topic && g.broad) {
       chunks = this.index.topOfCategory(topic.topic_key, 3).map((c) => ({ chunk: c, score: 1 }));
     } else if (topic) {
@@ -416,7 +437,9 @@ export class ConciergeEngine {
       const top = hits[0]?.score ?? 0;
       chunks = top >= 1.8 ? hits.filter((h, i) => i === 0 || (h.score >= top * 0.72 && h.chunk.category === topic.topic_key)).slice(0, 2) : this.index.topOfCategory(topic.topic_key, 2).map((c) => ({ chunk: c, score: 0.5 }));
     } else {
-      const hits = this.index.search(g.request, { limit: 3 });
+      // Open question: favour the topic we were just talking about, so
+      // "and what about dinner?" or "how much does it cost?" stay in context.
+      const hits = this.index.search(g.request, { boostCategory: session.lastTopic, limit: 3 });
       const top = hits[0]?.score ?? 0;
       if (top >= 2.2) chunks = hits.filter((h) => h.score >= top * 0.6).slice(0, 2);
     }
@@ -428,7 +451,7 @@ export class ConciergeEngine {
         parts: [
           {
             goalId: g.id,
-            text: `Hmm, I don't have that in my notes yet, and I'd rather not guess 🙏 I've passed your question to **${this.db.property.hostName}**, who will reply here soon.`,
+            text: `Hmm, I don't have that in my notes yet, and I'd rather not guess 🙏 I've passed your question to **${this.db.property.hostName}**, who will reply here soon.${this.demoNote()}`,
             checkClaims: false,
           },
         ],
@@ -439,6 +462,7 @@ export class ConciergeEngine {
     g.status = 'resolved';
     for (const c of chunks) ctx.evidence.push(toEvidence(c.chunk, c.score));
     const resolvedTopic = this.topic(chunks[0].chunk.category) ?? topic;
+    if (resolvedTopic) session.lastTopic = resolvedTopic.topic_key;
     const lines = chunks.map((c) => c.chunk.content);
     let text = resolvedTopic ? `**${resolvedTopic.list_title}**\n` : '';
     text += lines.length > 1 ? lines.map((l) => `• ${l}`).join('\n') : lines[0];
@@ -456,6 +480,27 @@ export class ConciergeEngine {
     }
     return { parts: [{ goalId: g.id, text }], buttons };
   }
+}
+
+const EXTRA_VOCAB =
+  'tomorrow today tonight breakfast lunch dinner available availability vacancy booking reservation checkout checkin ' +
+  'early late emergency swimming meditation password wifi airport station taxi directions massage ayurveda yoga library ' +
+  'medicine doctor hospital pharmacy cancel cancellation refund payment children family weekend saturday sunday monday ' +
+  'smoking smoke alcohol pets tuesday wednesday thursday friday january february march april june july august september october november december ' +
+  'complaint broken working problem dirty noisy towel laundry parking reception schedule timing timings program event';
+
+function buildVocabulary(data) {
+  const words = new Set(EXTRA_VOCAB.split(/\s+/));
+  const add = (text) => {
+    for (const w of normalize(text).match(/[a-z]+/g) ?? []) words.add(w);
+  };
+  for (const k of data.knowledge) add(`${k.category} ${k.content}`);
+  for (const t of data.topics) {
+    add(`${t.list_title} ${t.list_description ?? ''} ${t.faq_question}`);
+    for (const p of t.regex_patterns) add(p.replace(/\\[a-z]/g, ' ').replace(/[^a-z ]/g, ' '));
+  }
+  for (const r of data.rooms) add(`${r.name} ${r.features.join(' ')}`);
+  return words;
 }
 
 function summariseGoal(g) {

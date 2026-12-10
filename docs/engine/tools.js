@@ -77,8 +77,14 @@ export const TOOLS = {
           total: room.price_per_night * nights * (room.id === 'r_dorm' && guests ? guests : 1),
         };
       });
-      const available = results.filter((r) => r.available);
-      const data = { date: args.date, nights, guests, available, all: results };
+      let available = results.filter((r) => r.available);
+      let hintMissed = null;
+      if (args.roomHint) {
+        const wanted = available.filter((r) => r.room.name.toLowerCase().includes(args.roomHint));
+        if (wanted.length) available = wanted;
+        else hintMissed = db.rooms.find((r) => r.name.toLowerCase().includes(args.roomHint))?.name ?? null;
+      }
+      const data = { date: args.date, nights, guests, available, all: results, hintMissed };
       return {
         toolName: this.name,
         status: available.length ? 'success' : 'not_found',
@@ -241,6 +247,7 @@ export function planArguments(goal, toolName, session) {
     endDate: e.endDate,
     nights: e.nights,
     guests: e.guests,
+    roomHint: e.roomHint,
     time: e.time,
     bookingCode: e.bookingCode ?? session.bookingCode,
     confirmed: goal.confirmed === true,

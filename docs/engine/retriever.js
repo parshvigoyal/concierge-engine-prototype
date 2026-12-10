@@ -3,7 +3,7 @@
 import { tokenize, expandQuery } from './text.js';
 
 const K1 = 1.4;
-const B = 0.75;
+const B = 0.5;
 
 export class KnowledgeIndex {
   constructor(chunks) {
@@ -43,7 +43,7 @@ export class KnowledgeIndex {
       }
       if (score <= 0) continue;
       if (boostCategory && d.chunk.category === boostCategory) score *= 1.6;
-      score += (d.chunk.priority ?? 0) * 0.25;
+      score += (d.chunk.priority ?? 0) * 0.4;
       scored.push({ chunk: d.chunk, score });
     }
     scored.sort((a, b) => b.score - a.score);

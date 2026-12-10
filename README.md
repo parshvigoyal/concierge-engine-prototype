@@ -14,6 +14,10 @@ Guests can ask about timings, food, travel and wellness, look up their booking, 
 - **Applies real rules.** Time limits and fees come from `property.json`. Availability is worked out from the bookings, and a request is refused when another guest is arriving.
 - **Won't make things up.** A verifier checks that every time, price and distance in a reply appears in the data. If the bot can't find an answer, it says so and passes the question to the host.
 - **Puts safety first.** Emergency messages get the emergency number and the reception number before anything else.
+- **Copes with typos and casual Hinglish.** "swiming pool tmings", "wats the wify pasword" and "khana kahan milega" all get the right answer.
+- **Keeps track of the conversation.** After "tell me about food", a follow-up like "and dinner?" stays on the same topic, and a booking code given once is remembered.
+- **Is honest about the demo.** Problem reports, questions it couldn't answer and requests to talk to the host go into a **Host inbox** (under *Browse the sample data*). The bot says plainly that nothing is actually sent.
+- **Works offline and installs as an app.** After the first visit, it opens even without internet. On a phone, you can add it to your home screen.
 
 ## How it works
 
@@ -27,10 +31,16 @@ docs/
     retriever.js       BM25 keyword search over the knowledge notes
     verifier.js        checks every number in a reply against the data
     concierge-engine.js  ties the steps together; the conversation state lives in a plain object
+    text.js            tokenising, typo correction, Hinglish word map
   data/                the sample database, as JSON
-    property.json  topics.json  knowledge.json  rooms.json  bookings.json
+    property.json   rules, timings, fees, contact details
+    topics.json     13 menu topics and the words that point to each
+    knowledge.json  81 notes the bot answers from
+    rooms.json      4 room types with capacity, units and prices
+    bookings.json   9 sample bookings
+  sw.js, manifest.webmanifest, icons/   offline support and "add to home screen"
 tests/
-  engine.test.mjs      10 end-to-end conversation tests
+  engine.test.mjs      17 end-to-end conversation tests
 ```
 
 The pipeline follows the original TypeScript engine in `concierge-engine/`: understand → plan → clarify or confirm → run tools → retrieve evidence → write the reply → verify. The original version needed paid LLM calls for understanding and writing replies, and Supabase for data. In this version those steps are deterministic rules and templates, and the data is JSON files. That makes replies instant, free and predictable. Each reply takes about 1–3 ms.
@@ -41,11 +51,13 @@ Booking dates in `bookings.json` are stored as offsets from today, so the demo a
 
 Everything the bot knows is in `docs/data/`:
 
-- **Add a fact:** add an entry to `knowledge.json` with a `category` that matches a topic key.
+- **Add a fact:** add an entry to `knowledge.json` with a `category` that matches a topic key. Put the words guests are likely to type into the note itself — the search matches on words.
 - **Add a topic:** add a row to `topics.json`. `regex_patterns` are the words that send a question to that topic.
 - **Change rules:** edit check-in and check-out times, limits and fees in `property.json`.
 
-Push your changes and the live site updates within a minute.
+Push your changes and the live site updates within a minute. Visitors who have the app cached get the new data the visit after.
+
+Set `"demo_mode": false` in `property.json` if you ever connect real messaging; it removes the "nothing is actually sent" notes.
 
 ## Run it locally
 
