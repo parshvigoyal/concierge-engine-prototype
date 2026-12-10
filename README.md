@@ -77,3 +77,7 @@ In the repo, go to **Settings → Pages**. Set **Source** to *Deploy from a bran
 ## Earlier prototype
 
 `archive/` holds the original TypeScript prototype (its `concierge-engine/`, `src/` and `supabase/` folders), exported from the `concierge-ai-dev` branch of Curling-Property-Sync. It was the WhatsApp version and depends on modules that were never committed, so it doesn't build on its own. It's kept for reference. The browser version in `docs/` is the one that runs.
+
+## Full version
+
+[concierge-engine](https://github.com/parshvigoyal/concierge-engine) is the full multilingual version in Python, with RAG over property knowledge, tool calling, guardrails and answer verification. It has a [live Streamlit demo](https://concierge-engine.streamlit.app/).
