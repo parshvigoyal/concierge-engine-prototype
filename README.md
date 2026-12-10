@@ -1,5 +1,7 @@
 # Concierge Engine
 
+[![tests](https://github.com/parshvigoyal/concierge-engine-prototype/actions/workflows/tests.yml/badge.svg)](https://github.com/parshvigoyal/concierge-engine-prototype/actions/workflows/tests.yml)
+
 A guest concierge chatbot for a sample meditation retreat, **Shantivan**. It runs entirely in the browser, so it costs ₹0 to host and ₹0 to use: no server, no database service, no AI API keys.
 
 **Live demo:** https://parshvigoyal.github.io/concierge-engine-prototype/
