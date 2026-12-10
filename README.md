@@ -43,7 +43,7 @@ tests/
   engine.test.mjs      17 end-to-end conversation tests
 ```
 
-The pipeline follows the original TypeScript engine in `concierge-engine/`: understand → plan → clarify or confirm → run tools → retrieve evidence → write the reply → verify. The original version needed paid LLM calls for understanding and writing replies, and Supabase for data. In this version those steps are deterministic rules and templates, and the data is JSON files. That makes replies instant, free and predictable. Each reply takes about 1–3 ms.
+The pipeline follows the original TypeScript engine in `archive/concierge-engine/`: understand → plan → clarify or confirm → run tools → retrieve evidence → write the reply → verify. The original version needed paid LLM calls for understanding and writing replies, and Supabase for data. In this version those steps are deterministic rules and templates, and the data is JSON files. That makes replies instant, free and predictable. Each reply takes about 1–3 ms.
 
 Booking dates in `bookings.json` are stored as offsets from today, so the demo always has a guest checking in today and one arriving tomorrow.
 
@@ -74,4 +74,4 @@ In the repo, go to **Settings → Pages**. Set **Source** to *Deploy from a bran
 
 ## Earlier prototype
 
-`concierge-engine/`, `src/` and `supabase/` hold the original TypeScript prototype, exported from the `concierge-ai-dev` branch of Curling-Property-Sync. It was the WhatsApp version and depends on modules that were never committed, so it doesn't build on its own. It's kept for reference. The browser version in `docs/` is the one that runs.
+`archive/` holds the original TypeScript prototype (its `concierge-engine/`, `src/` and `supabase/` folders), exported from the `concierge-ai-dev` branch of Curling-Property-Sync. It was the WhatsApp version and depends on modules that were never committed, so it doesn't build on its own. It's kept for reference. The browser version in `docs/` is the one that runs.
