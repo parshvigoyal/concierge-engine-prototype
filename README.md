@@ -1,10 +1,65 @@
-# concierge-engine-prototype
-Prototype of a general-purpose guest concierge chatbot (WhatsApp), built September 2026.
-Exported from the `concierge-ai-dev` branch of Curling-Property-Sync. Not deployed; not part of production.
+# Concierge Engine
 
-- `concierge-engine/` — engine (types, orchestrator, evidence retriever, tests)
-- `src/lib/whatsapp/faq/` and `src/lib/whatsapp/concierge-menu.ts` — chatbot FAQ / answer / menu logic
-- `src/app/demo/concierge`, `src/app/demo/animation-concierge`, `src/app/dashboard/admin/concierge` — demo and admin UI
-- `supabase/migrations/20260731_property_concierge_topics.sql` — topics table
+A guest concierge chatbot for a sample meditation retreat, **Shantivan**. It runs entirely in the browser, so it costs ₹0 to host and ₹0 to use: no server, no database service, no AI API keys.
 
-Note: the engine imports modules (tools, state, verification, etc.) that were not committed on that branch, so it does not build standalone yet.
+**Live demo:** https://parshvigoyal.github.io/concierge-engine-prototype/
+
+Guests can ask about timings, food, travel and wellness, look up their booking, check room availability, and request an early check-in or late check-out. Next to the chat, a **How it answered** panel shows what the bot understood, which data it checked, which notes it used, and whether every fact in the reply could be traced back to the data.
+
+## What it does
+
+- **Understands several requests in one message.** For example, *"What's the Wi-Fi password, and is breakfast free?"* gets two answers.
+- **Asks for anything missing.** A late check-out request asks for the booking code, then the time.
+- **Asks before acting.** Requests are only recorded after the guest confirms, and only once, however many times they say yes.
+- **Applies real rules.** Time limits and fees come from `property.json`. Availability is worked out from the bookings, and a request is refused when another guest is arriving.
+- **Won't make things up.** A verifier checks that every time, price and distance in a reply appears in the data. If the bot can't find an answer, it says so and passes the question to the host.
+- **Puts safety first.** Emergency messages get the emergency number and the reception number before anything else.
+
+## How it works
+
+```
+docs/
+  index.html, styles.css, app.js   chat UI and "How it answered" panel
+  engine/
+    understanding.js   splits a message into goals and picks up dates, times, guests and booking codes
+    entities.js        reads dates ("this Saturday", "20 Dec") and times ("3pm", "at 11")
+    tools.js           availability, booking lookup, early check-in, late check-out
+    retriever.js       BM25 keyword search over the knowledge notes
+    verifier.js        checks every number in a reply against the data
+    concierge-engine.js  ties the steps together; the conversation state lives in a plain object
+  data/                the sample database, as JSON
+    property.json  topics.json  knowledge.json  rooms.json  bookings.json
+tests/
+  engine.test.mjs      10 end-to-end conversation tests
+```
+
+The pipeline follows the original TypeScript engine in `concierge-engine/`: understand → plan → clarify or confirm → run tools → retrieve evidence → write the reply → verify. The original version needed paid LLM calls for understanding and writing replies, and Supabase for data. In this version those steps are deterministic rules and templates, and the data is JSON files. That makes replies instant, free and predictable. Each reply takes about 1–3 ms.
+
+Booking dates in `bookings.json` are stored as offsets from today, so the demo always has a guest checking in today and one arriving tomorrow.
+
+## Change the data
+
+Everything the bot knows is in `docs/data/`:
+
+- **Add a fact:** add an entry to `knowledge.json` with a `category` that matches a topic key.
+- **Add a topic:** add a row to `topics.json`. `regex_patterns` are the words that send a question to that topic.
+- **Change rules:** edit check-in and check-out times, limits and fees in `property.json`.
+
+Push your changes and the live site updates within a minute.
+
+## Run it locally
+
+```bash
+npm start     # serves docs/ at http://localhost:3000
+npm test      # runs the conversation tests (Node 18+, no dependencies)
+```
+
+Opening `index.html` straight from disk won't work, because browsers block loading the JSON files that way. Serve the folder instead.
+
+## Host it on GitHub Pages (free)
+
+In the repo, go to **Settings → Pages**. Set **Source** to *Deploy from a branch*, then pick **main** and the **/docs** folder, and save. The site appears at `https://<username>.github.io/concierge-engine-prototype/`.
+
+## Earlier prototype
+
+`concierge-engine/`, `src/` and `supabase/` hold the original TypeScript prototype, exported from the `concierge-ai-dev` branch of Curling-Property-Sync. It was the WhatsApp version and depends on modules that were never committed, so it doesn't build on its own. It's kept for reference. The browser version in `docs/` is the one that runs.

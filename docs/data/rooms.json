@@ -1,0 +1,6 @@
+[
+  { "id": "r_cottage", "name": "Garden Cottage", "capacity": 2, "units": 4, "price_per_night": 3200, "features": ["Private veranda", "Garden view", "Queen bed"] },
+  { "id": "r_family", "name": "Family Cottage", "capacity": 4, "units": 2, "price_per_night": 5400, "features": ["Two bedrooms", "Kitchenette", "Lawn access"] },
+  { "id": "r_dorm", "name": "Shared Dorm Bed", "capacity": 1, "units": 12, "price_per_night": 900, "features": ["Bunk bed", "Locker", "Shared bathroom"] },
+  { "id": "r_suite", "name": "Lake View Suite", "capacity": 3, "units": 1, "price_per_night": 7800, "features": ["Lake view", "Bathtub", "Private sit-out"] }
+]

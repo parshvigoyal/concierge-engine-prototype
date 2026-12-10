@@ -1,0 +1,31 @@
+{
+  "id": "prop_shantivan",
+  "name": "Shantivan Retreat",
+  "tagline": "A quiet meditation & wellness retreat (sample property)",
+  "city": "Nandigram",
+  "country": "India",
+  "hostName": "Meera",
+  "currency": "INR",
+  "location": "17.1800,78.2000",
+  "facts": {
+    "check_in_time": "14:00",
+    "check_out_time": "11:00",
+    "early_checkin_earliest": "10:00",
+    "early_checkin_free_from": "12:00",
+    "early_checkin_fee": 800,
+    "late_checkout_latest": "16:00",
+    "late_checkout_free_until": "12:00",
+    "late_checkout_fee": 1000,
+    "wifi_name": "Shantivan-Guest",
+    "wifi_password": "peaceful2026",
+    "reception_hours": "24 hours",
+    "reception_phone": "+91 90000 00000",
+    "emergency_number": "112",
+    "quiet_hours": "21:30 – 06:00",
+    "pets_allowed": false,
+    "smoking_allowed": false,
+    "alcohol_allowed": false,
+    "parking": "Free parking near the Main Gate (cars and two-wheelers).",
+    "laundry": "Same-day laundry at reception if handed in before 10:00, ₹50 per item."
+  }
+}

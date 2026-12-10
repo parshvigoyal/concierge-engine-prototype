@@ -1,0 +1,12 @@
+{
+  "name": "concierge-engine-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guest concierge chatbot that runs fully in the browser. No server, no API keys.",
+  "scripts": {
+    "start": "npx --yes serve docs",
+    "test": "node --test tests/engine.test.mjs",
+    "scenarios": "node tests/run-scenarios.mjs"
+  }
+}

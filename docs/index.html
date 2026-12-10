@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Concierge Engine — guest chatbot that runs in your browser</title>
+  <meta name="description" content="A guest concierge chatbot for a retreat. Understands requests, checks bookings, and answers only from its own data. Runs fully in the browser, no API keys." />
+  <meta name="theme-color" content="#1f4d4a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231f4d4a'/%3E%3Cpath d='M32 14c6 8 9 14 9 20a9 9 0 0 1-18 0c0-6 3-12 9-20z' fill='%23e8a73a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Intro -->
+    <aside class="intro" aria-labelledby="intro-title">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" /><path d="M32 14c6 8 9 14 9 20a9 9 0 0 1-18 0c0-6 3-12 9-20z" /></svg>
+      </div>
+      <h1 id="intro-title">A concierge that answers from what it knows, and says so when it doesn't.</h1>
+      <p class="lede">
+        Ask about a sample retreat, Shantivan. The bot works out what you're asking, checks the booking data,
+        and only replies with facts it can point to. Everything runs here in your browser: no server, no AI bill.
+      </p>
+
+      <div class="try">
+        <h2>Try asking</h2>
+        <div class="try-list" id="tryList"></div>
+      </div>
+
+      <div class="intro-foot">
+        <button class="link-btn" id="openDb" type="button">Browse the sample data</button>
+        <a class="link-btn" href="https://github.com/parshvigoyal/concierge-engine-prototype" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+    </aside>
+
+    <!-- Chat -->
+    <main class="chat" aria-label="Chat with the concierge">
+      <header class="chat-head">
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><path d="M32 14c6 8 9 14 9 20a9 9 0 0 1-18 0c0-6 3-12 9-20z" /></svg>
+        </div>
+        <div class="who">
+          <strong>Shantivan Concierge</strong>
+          <span><i class="dot" aria-hidden="true"></i>Replies instantly</span>
+        </div>
+        <button class="icon-btn trace-toggle" id="traceToggle" type="button" aria-controls="trace" aria-expanded="false" title="How it answered">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7" /><circle cx="17" cy="6" r="2" /><circle cx="14" cy="18" r="2" /></svg>
+          <span class="sr-only">How it answered</span>
+        </button>
+        <button class="icon-btn" id="resetBtn" type="button" title="Start a new conversation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" /></svg>
+          <span class="sr-only">Start a new conversation</span>
+        </button>
+      </header>
+
+      <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" title="All topics">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>
+          <span class="sr-only">All topics</span>
+        </button>
+        <label class="sr-only" for="input">Message</label>
+        <input id="input" name="message" type="text" placeholder="Ask about your stay…" maxlength="300" enterkeyhint="send" />
+        <button class="send" type="submit" title="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" /></svg>
+          <span class="sr-only">Send</span>
+        </button>
+      </form>
+    </main>
+
+    <!-- Trace -->
+    <section class="trace" id="trace" aria-labelledby="trace-title">
+      <div class="trace-head">
+        <h2 id="trace-title">How it answered</h2>
+        <span class="trace-ms" id="traceMs"></span>
+        <button class="icon-btn trace-close" id="traceClose" type="button" title="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <span class="sr-only">Close</span>
+        </button>
+      </div>
+      <ol class="steps" id="steps">
+        <li class="step" data-step="understand"><h3>Understand</h3><div class="step-body">Send a message to see what the bot picked up.</div></li>
+        <li class="step" data-step="plan"><h3>Plan</h3><div class="step-body">Goals, missing details and confirmations.</div></li>
+        <li class="step" data-step="tools"><h3>Check data</h3><div class="step-body">Bookings and room availability.</div></li>
+        <li class="step" data-step="evidence"><h3>Find evidence</h3><div class="step-body">Notes from the retreat's knowledge base.</div></li>
+        <li class="step" data-step="verify"><h3>Verify</h3><div class="step-body">Every time and price must come from the data.</div></li>
+      </ol>
+    </section>
+  </div>
+
+  <!-- Topic menu -->
+  <dialog class="sheet" id="menuSheet" aria-labelledby="menu-title">
+    <div class="sheet-head">
+      <h2 id="menu-title">What can I help with?</h2>
+      <button class="icon-btn" type="button" data-close title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg><span class="sr-only">Close</span></button>
+    </div>
+    <div id="menuBody"></div>
+  </dialog>
+
+  <!-- Database browser -->
+  <dialog class="sheet wide" id="dbSheet" aria-labelledby="db-title">
+    <div class="sheet-head">
+      <h2 id="db-title">Sample data</h2>
+      <button class="icon-btn" type="button" data-close title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg><span class="sr-only">Close</span></button>
+    </div>
+    <p class="sheet-note">This is everything the bot knows. It lives as JSON files in <code>docs/data/</code>. Edit them and the bot changes. Booking dates are set relative to today.</p>
+    <div class="tabs" role="tablist" id="dbTabs"></div>
+    <div class="db-body" id="dbBody"></div>
+  </dialog>
+
+  <noscript><p class="noscript">This chat needs JavaScript turned on.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

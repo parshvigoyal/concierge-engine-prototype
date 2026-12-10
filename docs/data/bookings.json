@@ -1,0 +1,14 @@
+{
+  "_note": "Dates are stored as day offsets from today so the demo never goes stale. Guest names are fictional.",
+  "bookings": [
+    { "code": "SV1042", "guest_name": "Aarav", "room_id": "r_cottage", "guests": 2, "check_in_offset": 0, "nights": 3, "status": "confirmed", "paid": 9600, "total": 9600 },
+    { "code": "SV1043", "guest_name": "Priya", "room_id": "r_family", "guests": 4, "check_in_offset": 1, "nights": 2, "status": "confirmed", "paid": 5400, "total": 10800 },
+    { "code": "SV1044", "guest_name": "Rohan", "room_id": "r_suite", "guests": 2, "check_in_offset": -2, "nights": 2, "status": "checked_in", "paid": 15600, "total": 15600 },
+    { "code": "SV1045", "guest_name": "Sara", "room_id": "r_dorm", "guests": 1, "check_in_offset": 2, "nights": 5, "status": "confirmed", "paid": 0, "total": 4500 },
+    { "code": "SV1046", "guest_name": "Kabir", "room_id": "r_suite", "guests": 3, "check_in_offset": 3, "nights": 2, "status": "confirmed", "paid": 15600, "total": 15600 },
+    { "code": "SV1047", "guest_name": "Ananya", "room_id": "r_cottage", "guests": 2, "check_in_offset": 0, "nights": 1, "status": "confirmed", "paid": 3200, "total": 3200 },
+    { "code": "SV1048", "guest_name": "Vikram", "room_id": "r_cottage", "guests": 2, "check_in_offset": 1, "nights": 2, "status": "confirmed", "paid": 6400, "total": 6400 },
+    { "code": "SV1049", "guest_name": "Meher", "room_id": "r_cottage", "guests": 1, "check_in_offset": 0, "nights": 2, "status": "confirmed", "paid": 6400, "total": 6400 },
+    { "code": "SV1050", "guest_name": "Dev", "room_id": "r_family", "guests": 3, "check_in_offset": 0, "nights": 4, "status": "confirmed", "paid": 21600, "total": 21600 }
+  ]
+}
